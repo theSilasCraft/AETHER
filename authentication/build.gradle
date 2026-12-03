@@ -1,0 +1,5 @@
+description = 'Microsoft OAuth device-code authentication and encrypted token storage'
+dependencies {
+    api project(':core')
+    api project(':networking')
+}

@@ -1,0 +1,31 @@
+description = 'Automated correctness, localisation and security tests'
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    testImplementation project(':launcher')
+    testImplementation project(':core')
+    testImplementation project(':localization')
+    testImplementation project(':modules')
+    testImplementation project(':hud')
+    testImplementation project(':profiles')
+    testImplementation project(':compatibility')
+    testImplementation project(':version-adapters')
+    testImplementation project(':vanilla-adapter')
+    testImplementation project(':dependency-resolver')
+    testImplementation project(':modpack-manager')
+    testImplementation project(':download-engine')
+    testImplementation project(':mod-manager')
+    testImplementation project(':networking')
+    testImplementation project(':authentication')
+    testImplementation project(':friends')
+    testImplementation project(':cosmetics')
+    testImplementation project(':settings')
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'java.awt.headless', 'true'
+}

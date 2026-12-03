@@ -1,0 +1,5 @@
+description = 'AETHER Liquid Glass: materials, blur compositor, themes and presets'
+dependencies {
+    api project(':core')
+    api project(':rendering')
+}

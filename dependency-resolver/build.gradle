@@ -1,0 +1,4 @@
+description = 'Generic dependency graph resolver with cycle and depth protection'
+dependencies {
+    api project(':core')
+}

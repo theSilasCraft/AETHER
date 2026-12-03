@@ -1,0 +1,41 @@
+description = 'AETHER standalone desktop launcher and client preview'
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+    implementation project(':rendering')
+    implementation project(':liquid-glass')
+    implementation project(':localization')
+    implementation project(':settings')
+    implementation project(':networking')
+    implementation project(':download-engine')
+    implementation project(':version-adapters')
+    implementation project(':vanilla-adapter')
+    implementation project(':fabric-adapter')
+    implementation project(':quilt-adapter')
+    implementation project(':forge-adapter')
+    implementation project(':neoforge-adapter')
+    implementation project(':mod-manager')
+    implementation project(':modrinth-integration')
+    implementation project(':curseforge-integration')
+    implementation project(':modpack-manager')
+    implementation project(':profiles')
+    implementation project(':authentication')
+    implementation project(':modules')
+    implementation project(':hud')
+    implementation project(':friends')
+    implementation project(':social')
+    implementation project(':cosmetics')
+    implementation project(':compatibility')
+    implementation project(':ui')
+}
+
+application {
+    mainClass = 'dev.aether.launcher.AetherLauncher'
+}
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'dev.aether.launcher.AetherLauncher'
+    }
+}

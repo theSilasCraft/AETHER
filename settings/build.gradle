@@ -1,0 +1,6 @@
+description = 'AETHER application settings and persistence'
+dependencies {
+    api project(':core')
+    api project(':liquid-glass')
+    api project(':localization')
+}

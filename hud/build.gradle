@@ -1,0 +1,5 @@
+description = 'AETHER HUD engine: layout, snapping, presets and undo'
+dependencies {
+    api project(':core')
+    api project(':modules')
+}

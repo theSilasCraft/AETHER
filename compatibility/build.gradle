@@ -1,0 +1,5 @@
+description = 'AETHER compatibility matrix and honest support reporting'
+dependencies {
+    api project(':core')
+    api project(':version-adapters')
+}

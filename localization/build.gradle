@@ -1,0 +1,4 @@
+description = 'AETHER localization: English and German with instant switching'
+dependencies {
+    api project(':core')
+}

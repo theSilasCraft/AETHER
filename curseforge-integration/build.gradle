@@ -1,0 +1,4 @@
+description = 'CurseForge official API integration (API key required)'
+dependencies {
+    api project(':mod-manager')
+}

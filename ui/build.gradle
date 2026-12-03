@@ -1,0 +1,9 @@
+description = 'AETHER UI toolkit: glass widgets, layout, inputs and overlays'
+dependencies {
+    api project(':core')
+    api project(':rendering')
+    api project(':liquid-glass')
+    api project(':localization')
+    api project(':settings')
+    api project(':networking')
+}

@@ -1,0 +1,27 @@
+.gradle/
+build/
+out/
+*.class
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Local runtime state (never commit accounts or instance data)
+run/
+.aether-runtime/
+secrets.properties
+
+# Packaged installers (built by packaging/build-*.sh)
+dist/
+
+# Verification harness caches (downloaded Minecraft installs and server jar);
+# verification/evidence/ and VerifyInstalls.java are committed on purpose
+verification/home/
+verification/server/
+verification/classes/
+
+# The launch logs cited in documentation/testing.md are committed; the full harness
+# console capture stays local because it embeds absolute paths from the build host
+!verification/evidence/*-launch.log

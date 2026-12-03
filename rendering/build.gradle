@@ -1,0 +1,4 @@
+description = 'AETHER rendering primitives: blur, shapes, text, icons and procedural backdrop'
+dependencies {
+    api project(':core')
+}

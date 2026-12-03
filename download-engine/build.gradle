@@ -1,0 +1,5 @@
+description = 'AETHER download engine: queue, concurrency, cancellation, retries and integrity checks'
+dependencies {
+    api project(':core')
+    api project(':networking')
+}

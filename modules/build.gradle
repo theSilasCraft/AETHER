@@ -1,0 +1,6 @@
+description = 'AETHER module catalogue: HUD, visual, utility, performance and interface modules'
+dependencies {
+    api project(':core')
+    api project(':localization')
+    api project(':liquid-glass')
+}

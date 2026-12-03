@@ -1,0 +1,5 @@
+description = 'Forge loader integration (official installer based)'
+dependencies {
+    api project(':vanilla-adapter')
+    api project(':networking')
+}

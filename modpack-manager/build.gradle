@@ -1,0 +1,7 @@
+description = 'Modrinth .mrpack and CurseForge modpack installation, export and updates'
+dependencies {
+    api project(':core')
+    api project(':mod-manager')
+    api project(':download-engine')
+    api project(':networking')
+}

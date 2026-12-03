@@ -1,0 +1,5 @@
+description = 'AETHER friends: local roster, requests, groups, privacy and optional backend sync'
+dependencies {
+    api project(':core')
+    api project(':networking')
+}

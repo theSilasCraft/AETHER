@@ -1,0 +1,5 @@
+description = 'Quilt loader integration'
+dependencies {
+    api project(':vanilla-adapter')
+    api project(':networking')
+}

@@ -1,0 +1,4 @@
+description = 'Modrinth API v2 integration'
+dependencies {
+    api project(':mod-manager')
+}

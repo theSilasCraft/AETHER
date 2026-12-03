@@ -1,0 +1,7 @@
+description = 'AETHER unified mod manager: install, dependencies, conflicts, updates and metadata'
+dependencies {
+    api project(':core')
+    api project(':networking')
+    api project(':download-engine')
+    api project(':dependency-resolver')
+}

@@ -1,0 +1,80 @@
+plugins {
+    id 'fabric-loom' version '1.13.6'
+    id 'java'
+}
+
+group = 'dev.aether.bridge'
+version = '1.0.0'
+
+base {
+    archivesName = 'aether-bridge-fabric-1.21.1'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+}
+
+configurations {
+    bundle {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:1.21.1"
+    mappings "net.fabricmc:yarn:1.21.1+build.3:v2"
+    modImplementation "net.fabricmc:fabric-loader:0.20.1"
+
+    // The bridge runs the same module catalogue and HUD engine as the launcher.
+    // These jars are built by the root AETHER build before this project.
+    bundle files(
+            '../../core/build/libs/core-1.0.0.jar',
+            '../../rendering/build/libs/rendering-1.0.0.jar',
+            '../../modules/build/libs/modules-1.0.0.jar',
+            '../../hud/build/libs/hud-1.0.0.jar',
+            '../../localization/build/libs/localization-1.0.0.jar'
+    )
+    compileOnly files(
+            '../../core/build/libs/core-1.0.0.jar',
+            '../../rendering/build/libs/rendering-1.0.0.jar',
+            '../../modules/build/libs/modules-1.0.0.jar',
+            '../../hud/build/libs/hud-1.0.0.jar',
+            '../../localization/build/libs/localization-1.0.0.jar'
+    )
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from {
+        configurations.bundle.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'module-info.class'
+}
+
+remapJar {
+    archiveClassifier = ''
+}

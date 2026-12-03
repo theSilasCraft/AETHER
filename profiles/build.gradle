@@ -1,0 +1,6 @@
+description = 'AETHER profiles: capture, apply, export, import and validate configurations'
+dependencies {
+    api project(':core')
+    api project(':modules')
+    api project(':hud')
+}

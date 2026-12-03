@@ -1,0 +1,4 @@
+description = 'AETHER HTTP client: retries, caching, rate limits and safe errors'
+dependencies {
+    api project(':core')
+}

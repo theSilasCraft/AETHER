@@ -1,0 +1,4 @@
+description = 'Optional AETHER social messaging and presence client'
+dependencies {
+    api project(':friends')
+}

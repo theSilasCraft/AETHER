@@ -1,0 +1,5 @@
+description = 'Version adapters: Java detection, options.txt patching and compatibility helpers'
+dependencies {
+    api project(':core')
+    api project(':networking')
+}

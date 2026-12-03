@@ -1,0 +1,5 @@
+description = 'AETHER cosmetics: themes, accents, crosshair, notifications, badges and backgrounds'
+dependencies {
+    api project(':core')
+    api project(':liquid-glass')
+}
