@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Free disk space in this checkout: delete the root build output, the Gradle
-# cache, the verification harness' downloaded launcher installs and the
-# /tmp/aether-* leftovers from packaging runs. dist/, the committed
+# Free disk space in this checkout: delete the root build output and the Gradle
+# cache. CLEAN_HARNESS=1 additionally deletes the verification harness'
+# downloaded launcher installs (verification/home, verification/classes), which
+# the next harness run re-downloads and recompiles. dist/, the committed
 # verification/evidence/ and the generated test world in verification/server
 # are never touched.
 #
@@ -15,8 +16,10 @@ DIST="$ROOT/dist"
 FILES="AETHER-1.0.0.dmg AETHER-1.0.0-windows.exe AETHER-1.0.0-linux-x64.tar.gz"
 # Every target is rebuildable and ignored by git. verification/server holds the
 # generated test world the harness needs, so it is a fixture, not a cache.
-BUILD_TARGETS="build .gradle verification/home verification/classes"
-TMP_TARGETS="/tmp/aether-*"
+BUILD_TARGETS="build .gradle"
+if [ "${CLEAN_HARNESS:-0}" = "1" ]; then
+  BUILD_TARGETS="$BUILD_TARGETS verification/home verification/classes"
+fi
 DRY_RUN="${DRY_RUN:-0}"
 
 sha256() {
@@ -53,6 +56,12 @@ may_delete() {
   case "$path" in
     "$ROOT"/*)
       rel="${path#"$ROOT"/}"
+      case "$rel" in
+        verification/server|verification/server/*)
+          echo "  keeping $target: it holds the test world fixture" >&2
+          return 1
+          ;;
+      esac
       if [ -n "$(git -C "$ROOT" ls-files -- "$rel")" ]; then
         echo "  keeping $target: it contains tracked files" >&2
         return 1
@@ -103,7 +112,7 @@ else
 fi
 FAILED=0
 cd "$ROOT"
-for target in $BUILD_TARGETS $TMP_TARGETS; do
+for target in $BUILD_TARGETS; do
   if [ ! -e "$target" ]; then
     continue
   fi

@@ -74,6 +74,9 @@ printf '%s\n' 'level-name=AetherBridge' 'level-type=minecraft:flat' \
 java -Xmx1G -jar server.jar nogui   # wait for "Done (", then type "stop"
 ```
 
+The server also leaves `server.jar`, `libraries/`, `versions/` and `logs/` in that directory;
+they are ignored by git and can be deleted once `AetherBridge/` exists.
+
 `ALSOFT_DRIVERS=null` forces OpenAL's null backend. On this host `alcOpenDevice` blocks
 indefinitely when the agent session has no audio device; the game otherwise runs normally
 (sound is simply disabled).
