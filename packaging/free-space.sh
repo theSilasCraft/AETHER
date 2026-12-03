@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Free disk space in this checkout: delete rebuildable build output and the
-# /tmp/aether-* leftovers from packaging runs, without touching dist/.
+# Free disk space in this checkout: delete rebuildable build output, the Gradle
+# cache, the verification harness' downloaded Minecraft installs and the
+# /tmp/aether-* leftovers from packaging runs, without touching dist/ or
+# verification/evidence/.
 #
 # The three published installers are hashed before deleting and again after;
 # if any of them changed, is missing, or could not be removed, this exits 1.
@@ -10,7 +12,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
 FILES="AETHER-1.0.0.dmg AETHER-1.0.0-windows.exe AETHER-1.0.0-linux-x64.tar.gz"
-BUILD_TARGETS="build/linux-package build/windows-package build/app-image build/linux-icons build/win-icons build/icons build/dmg-staging"
+# Every target is rebuildable and ignored by git; verification/evidence/ is
+# committed and deliberately absent from this list.
+BUILD_TARGETS="build .gradle verification/home verification/server verification/classes"
 TMP_TARGETS="/tmp/aether-*"
 DRY_RUN="${DRY_RUN:-0}"
 
@@ -76,6 +80,10 @@ for target in $BUILD_TARGETS $TMP_TARGETS; do
   case "$target" in
     *free-space.sh)
       echo "  keeping this script: $target"
+      continue
+      ;;
+    *verification/evidence*)
+      echo "  keeping committed evidence: $target"
       continue
       ;;
   esac
