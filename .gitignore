@@ -20,8 +20,9 @@ dist/*
 !dist/AETHER-1.0.0-windows.exe
 !dist/AETHER-1.0.0-linux-x64.tar.gz
 
-# Verification harness caches (downloaded Minecraft installs and server jar);
-# verification/evidence/ and VerifyInstalls.java are committed on purpose
+# Verification harness working data (downloaded Minecraft installs and the
+# generated test world); verification/evidence/ and VerifyInstalls.java are
+# committed on purpose
 verification/home/
 verification/server/
 verification/classes/

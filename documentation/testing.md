@@ -60,6 +60,20 @@ javac --release 21 -cp 'launcher/build/install/launcher/lib/*' -d verification/c
 ALSOFT_DRIVERS=null java -Xmx1G -cp 'verification/classes:launcher/build/install/launcher/lib/*' dev.aether.verify.VerifyInstalls
 ```
 
+The harness expects the flat test world at `verification/server/AetherBridge`. It is not
+committed; regenerate it with the official 1.21.1 server (Java 21) if the directory is
+missing. Download the server jar from the `downloads.server` entry of the 1.21.1 version
+manifest and put it in `verification/server/` first:
+
+```bash
+mkdir -p verification/server && cd verification/server
+printf 'eula=true\n' > eula.txt
+printf '%s\n' 'level-name=AetherBridge' 'level-type=minecraft:flat' \
+  'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}' \
+  'generate-structures=false' 'online-mode=false' 'server-port=25599' > server.properties
+java -Xmx1G -jar server.jar nogui   # wait for "Done (", then type "stop"
+```
+
 `ALSOFT_DRIVERS=null` forces OpenAL's null backend. On this host `alcOpenDevice` blocks
 indefinitely when the agent session has no audio device; the game otherwise runs normally
 (sound is simply disabled).

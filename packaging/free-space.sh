@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Free disk space in this checkout: delete rebuildable build output, the Gradle
-# cache, the verification harness' downloaded Minecraft installs and the
-# /tmp/aether-* leftovers from packaging runs, without touching dist/ or
-# verification/evidence/.
+# Free disk space in this checkout: delete the root build output, the Gradle
+# cache, the verification harness' downloaded launcher installs and the
+# /tmp/aether-* leftovers from packaging runs. dist/, the committed
+# verification/evidence/ and the generated test world in verification/server
+# are never touched.
 #
 # The three published installers are hashed before deleting and again after;
 # if any of them changed, is missing, or could not be removed, this exits 1.
@@ -12,9 +13,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
 FILES="AETHER-1.0.0.dmg AETHER-1.0.0-windows.exe AETHER-1.0.0-linux-x64.tar.gz"
-# Every target is rebuildable and ignored by git; verification/evidence/ is
-# committed and deliberately absent from this list.
-BUILD_TARGETS="build .gradle verification/home verification/server verification/classes"
+# Every target is rebuildable and ignored by git. verification/server holds the
+# generated test world the harness needs, so it is a fixture, not a cache.
+BUILD_TARGETS="build .gradle verification/home verification/classes"
 TMP_TARGETS="/tmp/aether-*"
 DRY_RUN="${DRY_RUN:-0}"
 
@@ -34,6 +35,35 @@ is_mount_point() {
   # mount(8) prints "<device> on <path> (<options>)"; never delete into a
   # volume that happens to be mounted at one of the temp paths.
   mount | awk -v path="$1" '$3 == path {found = 1} END {exit !found}'
+}
+
+may_delete() {
+  # Only delete paths that have no volume mounted at them, that git ignores and
+  # that contain no tracked files. Relative targets are resolved against $ROOT
+  # so the mount check compares absolute paths.
+  local target="$1" path rel
+  case "$target" in
+    /*) path="$target" ;;
+    *) path="$ROOT/$target" ;;
+  esac
+  if is_mount_point "$path"; then
+    echo "  keeping $target: a volume is mounted there" >&2
+    return 1
+  fi
+  case "$path" in
+    "$ROOT"/*)
+      rel="${path#"$ROOT"/}"
+      if [ -n "$(git -C "$ROOT" ls-files -- "$rel")" ]; then
+        echo "  keeping $target: it contains tracked files" >&2
+        return 1
+      fi
+      if ! git -C "$ROOT" check-ignore -q -- "$rel"; then
+        echo "  keeping $target: git does not ignore it" >&2
+        return 1
+      fi
+      ;;
+  esac
+  return 0
 }
 
 if [ ! -f "$ROOT/build.gradle" ] || [ ! -d "$DIST" ]; then
@@ -77,18 +107,7 @@ for target in $BUILD_TARGETS $TMP_TARGETS; do
   if [ ! -e "$target" ]; then
     continue
   fi
-  case "$target" in
-    *free-space.sh)
-      echo "  keeping this script: $target"
-      continue
-      ;;
-    *verification/evidence*)
-      echo "  keeping committed evidence: $target"
-      continue
-      ;;
-  esac
-  if is_mount_point "$target"; then
-    echo "  keeping $target: a volume is mounted there" >&2
+  if ! may_delete "$target"; then
     continue
   fi
   if [ "$DRY_RUN" = "1" ]; then
@@ -126,6 +145,7 @@ ls -1 "$DIST"
 
 AFTER_KB="$(available_kb)"
 FREED_KB=$((AFTER_KB - BEFORE_KB))
+[ "$FREED_KB" -ge 0 ] || FREED_KB=0
 echo
 echo "Free space after:"
 df -h "$ROOT"
