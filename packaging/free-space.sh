@@ -36,7 +36,7 @@ available_kb() {
 
 is_mount_point() {
   # mount(8) prints "<device> on <path> (<options>)"; never delete into a
-  # volume that happens to be mounted at one of the temp paths.
+  # volume that happens to be mounted at one of the target paths.
   mount | awk -v path="$1" '$3 == path {found = 1} END {exit !found}'
 }
 
@@ -108,7 +108,7 @@ echo
 if [ "$DRY_RUN" = "1" ]; then
   echo "Dry run: only listing what would be deleted."
 else
-  echo "Deleting rebuildable build output and temp leftovers..."
+  echo "Deleting rebuildable build output..."
 fi
 FAILED=0
 cd "$ROOT"
