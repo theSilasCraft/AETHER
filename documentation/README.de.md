@@ -49,9 +49,10 @@ Aufbau, Benutzung und die ehrlichen Grenzen des Builds auf Deutsch zusammen.
 - **Kein gehosteter Freunde-Dienst.** Der lokale Freunde-Speicher und der optionale
   HTTP-Vertrag sind implementiert; den Server muss der Betreiber bereitstellen. Siehe
   [backend.md](backend.md).
-- **Kein signiertes Installationspaket.** Die macOS-`.dmg` und der Windows-`.exe`-Installer
-  sind unsigniert. Der Windows-Installer wurde auf macOS gebaut und nur strukturell geprüft;
-  auf diesem Rechner wurde er nicht unter Windows installiert oder gestartet.
+- **Kein signiertes Installationspaket.** Die macOS-`.dmg`, der Windows-`.exe`-Installer und
+  die Linux-`.tar.gz` sind unsigniert. Windows- und Linux-Paket wurden auf macOS gebaut und nur
+  strukturell geprüft; sie wurden weder unter Windows installiert oder gestartet noch unter Linux
+  gestartet.
 - **Keine Live-Prüfung jeder Minecraft-/Loader-Kombination.** Die Kompatibilitätsmatrix
   unterscheidet „implementiert“ von „verifiziert“.
 - **Keine Übersetzung fremder Mod-Beschreibungen.** Drittanbietertexte bleiben in ihrer
@@ -83,7 +84,7 @@ friends/, social/      lokale Freunde und optionaler sozialer Dienst
 cosmetics/             rein kosmetische Anpassung
 tests/                 JUnit-5-Testreihe
 documentation/         Architektur, Kompatibilität, Build, Sicherheit, Grenzen
-packaging/             reproduzierbare macOS-/Windows-Paketierung
+packaging/             reproduzierbare macOS-/Windows-/Linux-Paketierung
 ```
 
 Versionen und Loader sind über Schnittstellen und Adapter getrennt. Der Launcher hängt
@@ -114,7 +115,8 @@ Windows-Installer wird mit `./packaging/build-windows-exe.sh` auch von macOS aus
 zusätzlich `packaging/build-windows.ps1` für ein portables App-Image bereit. Die Linux-Datei
 entsteht mit `./packaging/build-linux.sh` ebenfalls auf macOS:
 `dist/AETHER-1.0.0-linux-x64.tar.gz` ist ein portables, selbstenthaltenes x64-Archiv mit
-privatem Java 21 und `install.sh` für eine Installation ohne Root. Unter [`dist/`](dist/) liegen
+privatem Java 21 und `install.sh` für eine Installation ohne Root. Unter [`dist/`](../dist/)
+liegen
 alle drei fertigen Dateien.
 
 ## Sprache

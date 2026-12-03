@@ -14,8 +14,9 @@ for every other version and loader remains **UNVERIFIED**. See
 ## Quick start
 
 Requirements: macOS 12+ on Apple Silicon (the packaged `.dmg` is arm64-only), 64-bit Windows
-10/11 (the packaged `.exe` is x64) or a modern Linux desktop; Java 21 for building (the packaged
-macOS app includes its own runtime). Minecraft itself is downloaded by the launcher.
+10/11 (the packaged `.exe` is x64) or a modern Linux x64 desktop (the packaged `.tar.gz` is
+portable); Java 21 for building (the packaged macOS app and the Linux tarball include their own
+runtime). Minecraft itself is downloaded by the launcher.
 
 ```bash
 # from this directory
@@ -144,6 +145,7 @@ architecture (x86-64) were checked, not a real Linux run.
 | German / English | **Implemented and tested** | 1,756 keys each, parity, fallback, module/setting coverage, umlaut test |
 | macOS package | **Built** | `dist/AETHER-1.0.0.dmg`, arm64, unsigned |
 | Windows package | **Built (cross-compiled), not run on Windows** | `dist/AETHER-1.0.0-windows.exe`, 26 MB, unsigned per-user NSIS installer (x64) with a Temurin JRE 21; payload verified, install/launch not executed here |
+| Linux package | **Built (cross-compiled), not run on Linux** | `dist/AETHER-1.0.0-linux-x64.tar.gz`, 51 MB, portable x64 tarball with a Temurin JRE 21 and `install.sh`; layout, scripts and bundled runtime verified, not launched on Linux |
 | Automated tests | **67 tests** | Run `./gradlew :tests:test`; all pass on this host |
 
 **AETHER does not enable cheats, anti-cheat bypasses, hidden-information ESP or base finding.**
@@ -191,7 +193,7 @@ social/               optional social service client
 cosmetics/            cosmetic catalogue and persistence
 tests/                JUnit 5 test suite
 documentation/        architecture, compatibility, build, security and limitations
-packaging/            reproducible macOS/Windows packaging scripts
+packaging/            reproducible macOS/Windows/Linux packaging scripts and the free-space helper
 ```
 
 ## Documentation
