@@ -32,10 +32,11 @@ Use `-Daether.home=/path` or `AETHER_HOME=/path` to choose another location.
 
 ### Packaged builds
 
-Prebuilt installers are attached to the
-[latest release](https://github.com/theSilasCraft/AETHER/releases/latest):
-`AETHER-1.0.0.dmg` for Apple Silicon and `AETHER-1.0.0-windows.exe` for 64-bit Windows. Both
-are unsigned; the notes below apply to them as well.
+Prebuilt installers are committed in [`dist/`](dist/):
+[`AETHER-1.0.0.dmg`](dist/AETHER-1.0.0.dmg) for Apple Silicon,
+[`AETHER-1.0.0-windows.exe`](dist/AETHER-1.0.0-windows.exe) for 64-bit Windows and
+[`AETHER-1.0.0-linux-x64.tar.gz`](dist/AETHER-1.0.0-linux-x64.tar.gz) for Linux x64. All
+three are unsigned; the notes below apply to them as well.
 
 Building from source:
 
@@ -64,6 +65,18 @@ installed or launched on Windows by this build host** — its PE structure, NSIS
 bundled runtime were verified, not a real Windows installation. A Windows-native portable build
 is also available with [`packaging/build-windows.ps1`](packaging/build-windows.ps1). See the
 build guide.
+
+The Linux build is cross-built on macOS and bundles a Temurin Java 21 x64 runtime:
+
+```bash
+./packaging/build-linux.sh
+```
+
+It produces `dist/AETHER-1.0.0-linux-x64.tar.gz`: a portable, self-contained directory where
+`AETHER/bin/aether` starts the client and `./install.sh` installs it for the current user without
+root (to `~/.local/share/aether`, with a desktop entry). Like the Windows build it **has not been
+launched on Linux by this build host** — the archive layout, scripts, jars and bundled runtime
+architecture (x86-64) were checked, not a real Linux run.
 
 ## What is implemented
 

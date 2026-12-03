@@ -13,8 +13,12 @@ run/
 .aether-runtime/
 secrets.properties
 
-# Packaged installers (built by packaging/build-*.sh)
-dist/
+# Packaged installers (built by packaging/build-*.sh); the published 1.0.0
+# files are committed on purpose, new build output is not
+dist/*
+!dist/AETHER-1.0.0.dmg
+!dist/AETHER-1.0.0-windows.exe
+!dist/AETHER-1.0.0-linux-x64.tar.gz
 
 # Verification harness caches (downloaded Minecraft installs and server jar);
 # verification/evidence/ and VerifyInstalls.java are committed on purpose

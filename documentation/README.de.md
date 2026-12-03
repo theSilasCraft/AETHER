@@ -111,7 +111,11 @@ Mit `-Daether.home=/pfad` oder `AETHER_HOME=/pfad` lässt sich ein anderes Verze
 wählen. Die macOS-Paketierung erfolgt mit `./packaging/build-macos.sh`. Der
 Windows-Installer wird mit `./packaging/build-windows-exe.sh` auch von macOS aus erzeugt
 (`dist/AETHER-1.0.0-windows.exe`, unsigniert, mit privatem Java 21 x64). Unter Windows steht
-zusätzlich `packaging/build-windows.ps1` für ein portables App-Image bereit.
+zusätzlich `packaging/build-windows.ps1` für ein portables App-Image bereit. Die Linux-Datei
+entsteht mit `./packaging/build-linux.sh` ebenfalls auf macOS:
+`dist/AETHER-1.0.0-linux-x64.tar.gz` ist ein portables, selbstenthaltenes x64-Archiv mit
+privatem Java 21 und `install.sh` für eine Installation ohne Root. Unter [`dist/`](dist/) liegen
+alle drei fertigen Dateien.
 
 ## Sprache
 

@@ -15,10 +15,12 @@ This is the honest boundary of the delivered build. None of these are hidden by 
 2. **A hosted friends service, chat relay or moderation backend.** The local friend store and
    an optional HTTP contract are implemented; the operator must supply the server. See
    [backend.md](backend.md).
-3. **A signed/notarized installer.** The macOS `.dmg` and the Windows `.exe` are both built but
-   unsigned. The Windows per-user NSIS installer was cross-built on macOS; its structure and
-   payload were verified, but it has not been installed or launched on Windows by this build
-   host.
+3. **A signed/notarized installer.** The macOS `.dmg`, the Windows `.exe` and the Linux
+   `.tar.gz` are all built but unsigned. The Windows per-user NSIS installer was cross-built on
+   macOS; its structure and payload were verified, but it has not been installed or launched on
+   Windows by this build host. The Linux tarball was likewise assembled and verified on macOS
+   (layout, scripts, jars, x86-64 runtime), but it has not been launched on Linux, and the
+   desktop font/rendering should be checked there before publishing.
 4. **Live verification of every Minecraft/loader combination.** Vanilla 1.21.1 and Fabric
    1.21.1 (loader 0.20.1) were installed and launched end to end on this host; the rest of the
    matrix was not executed here.

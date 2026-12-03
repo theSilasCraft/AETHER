@@ -100,18 +100,37 @@ For a signed installer you would add an Authenticode certificate and use `jpacka
 (WiX required), then sign the MSI. That is a distribution decision, not something AETHER can
 verify from this machine.
 
-## Linux
+## Linux tarball (cross-build)
+
+`packaging/build-linux.sh` builds a portable, self-contained Linux x64 tarball on macOS:
+
+```bash
+./packaging/build-linux.sh
+```
+
+Requirements: JDK 21, `curl` and `tar`. The first run downloads a pinned Temurin 21 JRE for
+Linux x64 into `build/linux-package/cache` and verifies it with SHA-256. The result,
+`dist/AETHER-1.0.0-linux-x64.tar.gz`, contains:
+
+- the 28 application jars produced by `:launcher:installDist` in `AETHER/lib/`;
+- a private Temurin 21 x64 JRE in `AETHER/runtime/`, so no Java installation is required;
+- `AETHER/bin/aether`, which starts the client with the bundled runtime;
+- an icon and `install.sh`, which installs the build for the current user without root (to
+  `~/.local/share/aether`, with `~/.local/bin/aether` and a desktop entry).
+
+Set `AETHER_PREFIX` or `XDG_DATA_HOME` to install elsewhere. Linux packaging is not visually
+tested; the Swing/Java2D code is platform-neutral but desktop font/rendering differences should
+be checked before publishing. **The tarball was assembled and verified on macOS; it has not been
+launched on Linux by this build host.**
+
+A Linux app image can also be made on a Linux host with:
 
 ```bash
 ./gradlew :launcher:installDist
-# or
 jpackage --type app-image --name AETHER --input launcher/build/install/launcher/lib \
   --main-jar launcher-1.0.0.jar --main-class dev.aether.launcher.AetherLauncher \
   --dest dist --java-options -Xmx2G
 ```
-
-Linux packaging was not visually tested; the Swing/Java2D code is platform-neutral but desktop
-font/rendering differences should be checked before publishing.
 
 ## Version and metadata
 
