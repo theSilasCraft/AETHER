@@ -32,6 +32,13 @@ Use `-Daether.home=/path` or `AETHER_HOME=/path` to choose another location.
 
 ### Packaged builds
 
+Prebuilt installers are attached to the
+[latest release](https://github.com/theSilasCraft/AETHER/releases/latest):
+`AETHER-1.0.0.dmg` for Apple Silicon and `AETHER-1.0.0-windows.exe` for 64-bit Windows. Both
+are unsigned; the notes below apply to them as well.
+
+Building from source:
+
 A macOS `.dmg` is built locally with:
 
 ```bash
