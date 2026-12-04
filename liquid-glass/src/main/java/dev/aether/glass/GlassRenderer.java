@@ -31,17 +31,12 @@ public final class GlassRenderer {
     private BufferedImage blurred;
     private String opticalKey = "";
     private int blurredVersion = -2;
-    private GlassQuality quality = GlassQuality.BALANCED;
 
     public void setBackdrop(Image image, int version, int width, int height) {
         this.backdrop = image;
         this.backdropVersion = version;
         this.width = Math.max(1, width);
         this.height = Math.max(1, height);
-    }
-
-    public void setQuality(GlassQuality quality) {
-        this.quality = quality == null ? GlassQuality.BALANCED : quality;
     }
 
     public int width() {
@@ -101,7 +96,7 @@ public final class GlassRenderer {
         } else {
             BufferedImage blur = ensureBlurred(style);
             if (blur != null) {
-                layer.drawImage(blur, 0, 0, width, height, null);
+                drawBackdrop(layer, blur, bounds);
             } else {
                 layer.setColor(Colors.awt(theme.light ? 0xFFE8ECF5 : 0xFF090D15));
                 layer.fill(shape);
@@ -166,6 +161,35 @@ public final class GlassRenderer {
             Shapes.strokeRound(g, bounds.x() + 1.5f, bounds.y() + 1.5f, bounds.w() - 3, bounds.h() - 3,
                     Math.max(0, r - 1), 1f, Colors.withAlpha(theme.accent, 26));
         }
+    }
+
+    /**
+     * Samples only the part of the shared blurred backdrop the panel covers. Drawing the
+     * whole window image for every panel made each repaint scale with window area times the
+     * number of glass surfaces; the clipped sub-image keeps the cost proportional to the
+     * panel itself.
+     */
+    private void drawBackdrop(Graphics2D g, BufferedImage blur, Rect bounds) {
+        // One destination pixel of slack keeps the rounded edge from sampling outside the
+        // panel; both rectangles are padded so the mapping stays aligned.
+        int pad = 1;
+        int dx1 = Math.max(0, (int) Math.floor(bounds.x()) - pad);
+        int dy1 = Math.max(0, (int) Math.floor(bounds.y()) - pad);
+        int dx2 = Math.min(width, (int) Math.ceil(bounds.right()) + pad);
+        int dy2 = Math.min(height, (int) Math.ceil(bounds.bottom()) + pad);
+        if (dx2 <= dx1 || dy2 <= dy1) return;
+        double sx = blur.getWidth() / (double) Math.max(1, width);
+        double sy = blur.getHeight() / (double) Math.max(1, height);
+        int bx1 = clamp((int) Math.floor(dx1 * sx), 0, blur.getWidth());
+        int by1 = clamp((int) Math.floor(dy1 * sy), 0, blur.getHeight());
+        int bx2 = clamp((int) Math.ceil(dx2 * sx), 0, blur.getWidth());
+        int by2 = clamp((int) Math.ceil(dy2 * sy), 0, blur.getHeight());
+        if (bx2 <= bx1 || by2 <= by1) return;
+        g.drawImage(blur, dx1, dy1, dx2, dy2, bx1, by1, bx2, by2, null);
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return value < min ? min : Math.min(value, max);
     }
 
     private boolean presetIsDark(GlassStyle style) {

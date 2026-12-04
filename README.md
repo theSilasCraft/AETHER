@@ -132,7 +132,7 @@ architecture (x86-64) were checked, not a real Linux run.
 
 | Area | State | Evidence / limitation |
 |---|---|---|
-| Desktop launcher | **Implemented and run** | Earlier app bundle launched on this macOS host with no startup exception; after the final persistence/waypoint changes the build, 67 tests and the package checksum were re-verified, but the GUI was not reopened |
+| Desktop launcher | **Implemented and run** | Rebuilt and launched on this macOS host with no startup exception; the build, 70 tests and the package checksum were re-verified, and the packaged app ran with an isolated `AETHER_HOME` and shut down cleanly |
 | Vanilla install + launch | **Verified for 1.21.1** | Hash-verified install (55 libraries, 8 native archives, 3,913 assets) and a real launch into the `AetherBridge` world on this host; logs in `verification/evidence/` |
 | Fabric install + launch | **Verified for 1.21.1 + loader 0.20.1** | Official meta profile, 63 libraries, 3,913 assets, joined the world with Fabric/Mixin/AETHER log lines |
 | Quilt metadata + profile | **Implemented** | Official meta API adapter; not exercised live in this run |
@@ -146,7 +146,7 @@ architecture (x86-64) were checked, not a real Linux run.
 | macOS package | **Built** | `dist/AETHER-1.0.0.dmg`, arm64, unsigned |
 | Windows package | **Built (cross-compiled), not run on Windows** | `dist/AETHER-1.0.0-windows.exe`, 26 MB, unsigned per-user NSIS installer (x64) with a Temurin JRE 21; payload verified, install/launch not executed here |
 | Linux package | **Built (cross-compiled), not run on Linux** | `dist/AETHER-1.0.0-linux-x64.tar.gz`, 51 MB, portable x64 tarball with a Temurin JRE 21 and `install.sh`; layout, scripts and bundled runtime verified, not launched on Linux |
-| Automated tests | **67 tests** | Run `./gradlew :tests:test`; all pass on this host |
+| Automated tests | **70 tests** | Run `./gradlew :tests:test`; all pass on this host |
 
 **AETHER does not enable cheats, anti-cheat bypasses, hidden-information ESP or base finding.**
 The block highlight only styles the block the player is already targeting. Cosmetics are

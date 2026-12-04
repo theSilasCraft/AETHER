@@ -160,7 +160,6 @@ public final class AetherApp {
         }
         if (toasts.style == null || toasts.style.isBlank()) toasts.style = "slide";
         compatibility = new CompatibilityMatrix();
-        glass.setQuality(config.glassQuality);
         ui = new UiContext(config.theme(), config.glass, glass, loc, config);
         icons = new ImageCache(http);
         simulation = new PreviewSimulation(loc);
@@ -523,7 +522,6 @@ public final class AetherApp {
     public void applyAppearance() {
         ui.theme = config.theme();
         ui.glassStyle = config.glass;
-        glass.setQuality(config.glassQuality);
         config.glass.quality = config.glassQuality;
         configStore.saveSoon();
         if (window != null) {

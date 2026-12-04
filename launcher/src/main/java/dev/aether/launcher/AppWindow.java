@@ -1,16 +1,12 @@
 package dev.aether.launcher;
 
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.RenderingHints;
-import java.awt.Shape;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -51,6 +47,7 @@ import dev.aether.launcher.screens.PlayScreen;
 import dev.aether.launcher.screens.ProfilesScreen;
 import dev.aether.launcher.screens.SettingsScreen;
 import dev.aether.launcher.screens.VersionsScreen;
+import dev.aether.render.Background;
 import dev.aether.render.Colors;
 import dev.aether.render.Fonts;
 import dev.aether.render.Icons;
@@ -103,9 +100,35 @@ public final class AppWindow extends JFrame implements PopupHost {
     private boolean accountHover;
     private float busyPhase;
 
+    /** Backdrop rendering runs here, never on the EDT: one frame costs tens of milliseconds. */
+    private final java.util.concurrent.ExecutorService backdropWorker =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "aether-backdrop");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private final Object backdropLock = new Object();
+    private boolean backdropInFlight;
+    private boolean shuttingDown;
+    private BackdropKey lastBackdropKey;
+    private int glassVersion = -1;
+    private int glassWidth = -1;
+    private int glassHeight = -1;
+    private long lastGlassBlur;
+    private volatile long backdropRetryAt;
+
+    private static final long GLASS_BLUR_INTERVAL_MS = 250;
+    private static final long FAILED_BACKDROP_RETRY_MS = 1000;
+
     private static final int SIDEBAR_WIDTH = 238;
     private static final int HEADER_HEIGHT = 78;
     private static final int PAD = 20;
+    private static final Color WINDOW_BG = new Color(4, 6, 11);
+
+    /** Everything that invalidates a static backdrop. */
+    private record BackdropKey(int width, int height, Background.Palette palette, int level,
+                               boolean motion) {
+    }
 
     public AppWindow(AetherApp app) {
         super("AETHER Client");
@@ -114,7 +137,10 @@ public final class AppWindow extends JFrame implements PopupHost {
         setUndecorated(true);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 700));
-        setBackground(new Color(0, 0, 0, 0));
+        // Keep the native window opaque. A per-pixel translucent Swing window is composited
+        // by the window server on every repaint and visibly flickers at animation rates on
+        // macOS. The rounded shape already clips the corners, so nothing is lost visually.
+        setBackground(WINDOW_BG);
         root = new RootPanel();
         setContentPane(root);
         setSize(Math.max(1080, app.config.windowWidth), Math.max(700, app.config.windowHeight));
@@ -456,6 +482,12 @@ public final class AppWindow extends JFrame implements PopupHost {
             long now = System.nanoTime();
             float dt = Math.min(0.05f, (now - lastNanos) / 1_000_000_000f);
             lastNanos = now;
+            if (!isShowing() || (getExtendedState() & JFrame.ICONIFIED) != 0) {
+                // A hidden launcher must not animate, render or repaint: doing that while the
+                // game runs is what kept a core busy in the background.
+                lastBackdrop = 0;
+                return;
+            }
             busyPhase += dt;
             sceneTime += dt;
             app.preview.tick(dt);
@@ -474,21 +506,67 @@ public final class AppWindow extends JFrame implements PopupHost {
         timer.start();
     }
 
+    /**
+     * Requests the next backdrop frame from the backdrop worker. The EDT only publishes the
+     * finished image, so a slow frame can never freeze input, painting or the animation loop.
+     */
     private void updateBackdrop() {
+        if (shuttingDown) return;
         long now = System.currentTimeMillis();
+        if (now < backdropRetryAt) return;
         int fps = Math.max(0, app.config.backgroundFps);
-        if (fps == 0 && app.background.image() != null) {
-            app.glass.setBackdrop(app.background.image(), app.background.version(), baseWidth, baseHeight);
-            return;
-        }
-        if (fps > 0 && now - lastBackdrop < 1000 / fps) return;
-        lastBackdrop = now;
         GlassQuality quality = app.config.glassQuality;
         int level = quality == GlassQuality.PERFORMANCE ? 0 : quality == GlassQuality.ULTRA ? 2 : 1;
-        BufferedImage image = app.background.render(baseWidth, baseHeight, sceneTime,
-                uiCtx.theme.palette(), level, app.config.animations && !app.config.reducedMotion);
-        app.glass.setBackdrop(image, app.background.version(), baseWidth, baseHeight);
-        app.glass.setQuality(quality);
+        boolean motion = app.config.animations && !app.config.reducedMotion;
+        BackdropKey key = new BackdropKey(baseWidth, baseHeight, uiCtx.theme.palette(), level, motion);
+        if (fps == 0 && app.background.image() != null && key.equals(lastBackdropKey)) return;
+        if (fps > 0 && now - lastBackdrop < 1000 / fps) return;
+        synchronized (backdropLock) {
+            if (backdropInFlight) return;
+            backdropInFlight = true;
+        }
+        lastBackdrop = now;
+        final int width = baseWidth;
+        final int height = baseHeight;
+        final float time = sceneTime;
+        final var palette = uiCtx.theme.palette();
+        backdropWorker.submit(() -> {
+            BufferedImage rendered;
+            try {
+                rendered = app.background.render(width, height, time, palette, level, motion);
+            } catch (Throwable error) {
+                Log.warn("Backdrop render failed: " + error.getMessage());
+                backdropRetryAt = System.currentTimeMillis() + FAILED_BACKDROP_RETRY_MS;
+                synchronized (backdropLock) {
+                    backdropInFlight = false;
+                }
+                return;
+            }
+            int version = app.background.version();
+            SwingUtilities.invokeLater(() -> {
+                synchronized (backdropLock) {
+                    backdropInFlight = false;
+                }
+                if (shuttingDown) return;
+                lastBackdropKey = key;
+                if (width != glassWidth || height != glassHeight) {
+                    glassWidth = width;
+                    glassHeight = height;
+                    glassVersion = -1;
+                }
+                // Refresh the expensive glass blur at most four times a second. The aurora
+                // moves slowly, so a slightly older blur is invisible, while re-blurring the
+                // full backdrop on every animated frame dominated each paint.
+                long stamp = System.currentTimeMillis();
+                if (glassVersion < 0 || version != glassVersion
+                        && stamp - lastGlassBlur >= GLASS_BLUR_INTERVAL_MS) {
+                    glassVersion = version;
+                    lastGlassBlur = stamp;
+                }
+                app.glass.setBackdrop(rendered, glassVersion, width, height);
+                root.repaint();
+            });
+        });
     }
 
     /* ------------------------------------------------------------------- rendering */
@@ -499,6 +577,7 @@ public final class AppWindow extends JFrame implements PopupHost {
         if (visible) {
             layoutWindow();
             applyScale();
+            lastBackdrop = 0;
             root.requestFocusInWindow();
         }
     }
@@ -536,6 +615,7 @@ public final class AppWindow extends JFrame implements PopupHost {
 
     public void appearanceChanged() {
         layoutWindow();
+        lastBackdrop = 0;
         root.repaint();
     }
 
@@ -584,6 +664,8 @@ public final class AppWindow extends JFrame implements PopupHost {
     }
 
     private void closeApp() {
+        shuttingDown = true;
+        backdropWorker.shutdownNow();
         app.config.windowWidth = getWidth();
         app.config.windowHeight = getHeight();
         app.shutdown();
@@ -653,7 +735,8 @@ public final class AppWindow extends JFrame implements PopupHost {
     private final class RootPanel extends JPanel {
 
         RootPanel() {
-            setOpaque(false);
+            setOpaque(true);
+            setBackground(WINDOW_BG);
             setDoubleBuffered(true);
             addComponentListener(new java.awt.event.ComponentAdapter() {
                 @Override
@@ -674,8 +757,6 @@ public final class AppWindow extends JFrame implements PopupHost {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.setColor(new Color(4, 6, 11));
-            g.fillRect(0, 0, getWidth(), getHeight());
             g.scale(scale, scale);
             BufferedImage backdrop = app.background.image();
             if (backdrop != null) {

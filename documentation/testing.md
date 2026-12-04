@@ -7,7 +7,7 @@
 ```
 
 The suite is JUnit 5 only. Reports are written to `tests/build/reports/tests/test/index.html`.
-A clean run on the delivery host completes **67 tests with 0 failures**.
+A clean run on the delivery host completes **70 tests with 0 failures**.
 
 ## Coverage
 
@@ -36,8 +36,9 @@ A clean run on the delivery host completes **67 tests with 0 failures**.
   `.dmg`, checked the bundle identifier, icon and `/Applications` link, and launched the packaged
   app for 14 s against an isolated `AETHER_HOME` (startup log loaded both catalogues and created
   its data directories).
-- After the final persistence and waypoint changes, repeated the full build, the 67-test
-  suite and the package/checksum verification; the GUI was not reopened on this host.
+- After the final persistence, waypoint and backdrop-render changes, repeated the full build,
+  the 70-test suite and the package/checksum verification, rebuilt the DMG and launched the
+  packaged app for 14 s against an isolated `AETHER_HOME` (clean startup and clean SIGTERM).
 - Built the cross-compiled Windows installer and verified it structurally: `file` reports a PE32
   Nullsoft installer, 7-Zip lists all 28 application jars plus `AETHER.exe`,
   `runtime/bin/javaw.exe` and `Uninstall.exe`, and the bundled runtime identifies as Temurin
