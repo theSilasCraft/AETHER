@@ -24,8 +24,10 @@ This is the honest boundary of the delivered build. None of these are hidden by 
 4. **Live verification of every Minecraft/loader combination.** Vanilla 1.21.1 and Fabric
    1.21.1 (loader 0.20.1) were installed and launched end to end on this host; the rest of the
    matrix was not executed here.
-5. **A real Microsoft account test.** The device-code flow is implemented; using it requires
-   your Azure public client ID and consent. No password is ever requested.
+5. **A real Microsoft account test.** The zero-setup device-code flow is implemented with the
+   built-in public launcher client ID (a custom Entra ID is optional); completing it requires a
+   Microsoft account and consent, which this build host did not provide. No password is ever
+   requested.
 6. **A server-side CurseForge proxy or API key.** The user supplies the CurseForge key. Modrinth
    needs no key. Restricted projects are linked, not bypassed.
 7. **Third-party mod screenshots/descriptions translated.** They stay in their original

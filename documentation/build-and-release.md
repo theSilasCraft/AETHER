@@ -137,5 +137,6 @@ jpackage --type app-image --name AETHER --input launcher/build/install/launcher/
 - Gradle version: `1.0.0` (`build.gradle`).
 - Launcher version string in the game arguments: `1.0.0`.
 - Localization catalogues: `localization/src/main/resources/assets/aether/lang/`.
-- No secrets, API keys or signing identities belong in the repository. CurseForge key and
-  Microsoft client ID are entered by the user at runtime; the token vault is encrypted at rest.
+- No secrets, API keys or signing identities belong in the repository. The public Microsoft
+  client ID is bundled; a custom one can be set at runtime. The CurseForge key is entered at
+  runtime; the token vault is encrypted at rest.

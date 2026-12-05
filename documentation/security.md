@@ -4,10 +4,14 @@
 
 - AETHER never asks for a Microsoft password. Authentication uses Microsoft's OAuth 2.0
   device-code flow. The user approves the code in Microsoft's own browser page.
-- The Azure application client ID is a public identifier, not a secret. It is entered at
-  runtime and stored in `config/aether.json`; no client secret exists in the project.
+- A public Microsoft client ID is built in, so sign-in needs no setup. It is the public
+  client ID used by the official Minecraft Launcher: an identifier, not a secret, and not tied
+  to a user. A custom Entra application ID can be set instead and is stored in
+  `config/aether.json`; no client secret exists in the project. For a dedicated distribution,
+  register an Entra app and set its ID in Settings → Accounts.
 - Access and refresh tokens are stored in `accounts.enc` using AES-256-GCM with a random 96-bit
-  IV. The key is generated locally in `.aether-key`. On POSIX systems both files are restricted
+  IV. The client ID that issued a session is stored with that account, so changing or clearing
+  the global default does not invalidate existing sessions. The key is generated locally in `.aether-key`. On POSIX systems both files are restricted
   to owner read/write (`0600`); on Windows they inherit the user profile ACL.
 - Tokens are never written to logs. The game-command logger redacts `--accessToken`.
 - The CurseForge API key is stored in the user configuration and sent only to the official

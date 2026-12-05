@@ -492,6 +492,10 @@ public final class AetherApp {
         String message = e == null ? "" : e.getMessage();
         if (message == null) message = "";
         Log.warn("Operation failed: " + (message.isBlank() ? e.getClass().getSimpleName() : message));
+        if (e instanceof MicrosoftAuth.AuthException auth) {
+            String mapped = authError(auth.code());
+            if (mapped != null) return mapped;
+        }
         if (message.contains("requires Java") || message.contains("No Java")) {
             return loc.tr("error.java_required");
         }
@@ -515,6 +519,28 @@ public final class AetherApp {
         if (message.contains("missing") || message.contains("not found")) return loc.tr("error.files_missing");
         if (message.isBlank()) return loc.tr("error.unexpected");
         return loc.tr("error.unexpected");
+    }
+
+    private String authError(String code) {
+        return switch (code == null ? "" : code) {
+            case "no_game" -> loc.tr("error.auth_no_game");
+            case "no_xbox_account" -> loc.tr("error.auth_no_xbox");
+            case "xsts_child" -> loc.tr("error.auth_child");
+            case "xsts_region" -> loc.tr("error.auth_region");
+            case "xsts_adult" -> loc.tr("error.auth_adult");
+            case "xsts_denied" -> loc.tr("error.auth_xsts");
+            case "xsts_failed" -> loc.tr("error.auth_xsts_unavailable");
+            case "xbl_failed" -> loc.tr("error.auth_xbl");
+            case "expired_token" -> loc.tr("error.auth_expired");
+            case "access_denied" -> loc.tr("error.auth_denied");
+            case "invalid_client", "invalid_client_id", "missing_client_id" -> loc.tr("error.auth_client");
+            case "mc_not_approved" -> loc.tr("error.auth_app_unapproved");
+            case "mc_login_failed" -> loc.tr("error.auth_mc");
+            case "profile_failed" -> loc.tr("error.auth_profile");
+            case "refresh_failed" -> loc.tr("error.auth_refresh");
+            case "token_error", "request_failed", "invalid_response" -> loc.tr("error.auth_service");
+            default -> null;
+        };
     }
 
     /* ------------------------------------------------------------------- appearance */
@@ -727,17 +753,29 @@ public final class AetherApp {
         return List.copyOf(console);
     }
 
-    public void openUrl(String url) {
-        if (url == null || url.isBlank()) return;
+    /** The client ID used for sign-in: configured override, environment override or built-in. */
+    public String microsoftClientId() {
+        return MicrosoftAuth.effectiveClientId(config.microsoftClientId);
+    }
+
+    public boolean usesBuiltInMicrosoftClientId() {
+        return MicrosoftAuth.builtInClientId().equals(microsoftClientId());
+    }
+
+    /** Opens an http(s) URL in the desktop browser and reports whether it was handed off. */
+    public boolean openUrl(String url) {
+        if (url == null || url.isBlank()) return false;
         String lower = url.toLowerCase(Locale.ROOT);
-        if (!(lower.startsWith("https://") || lower.startsWith("http://"))) return;
+        if (!(lower.startsWith("https://") || lower.startsWith("http://"))) return false;
         try {
             if (java.awt.Desktop.isDesktopSupported()) {
                 java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+                return true;
             }
         } catch (IOException | RuntimeException e) {
             toast(loc.tr("common.error"), e.getMessage(), ToastCenter.Tone.ERROR);
         }
+        return false;
     }
 
     public void openFolder(Path path) {

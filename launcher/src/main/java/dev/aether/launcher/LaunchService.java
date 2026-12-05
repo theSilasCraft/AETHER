@@ -167,11 +167,10 @@ public final class LaunchService {
         if (account == null) {
             return GameLauncher.Credentials.offline(app.config.offlineName);
         }
-        if (account.expired() && account.refreshToken != null && !account.refreshToken.isBlank()
-                && app.config.microsoftClientId != null && !app.config.microsoftClientId.isBlank()) {
+        if (account.expired() && account.refreshToken != null && !account.refreshToken.isBlank()) {
+            String clientId = account.effectiveClientId(app.microsoftClientId());
             try {
-                MicrosoftAuth.Session session = app.auth.refresh(app.config.microsoftClientId,
-                        account.refreshToken);
+                MicrosoftAuth.Session session = app.auth.refresh(clientId, account.refreshToken);
                 AccountStore.Account refreshed = app.accounts.add(session);
                 app.config.selectedAccount = refreshed.id;
                 app.configStore.saveSoon();

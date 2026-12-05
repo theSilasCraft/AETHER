@@ -31,6 +31,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import dev.aether.auth.AccountStore;
 import dev.aether.core.Log;
 import dev.aether.glass.GlassQuality;
 import dev.aether.i18n.Localizer;
@@ -87,6 +88,7 @@ public final class AppWindow extends JFrame implements PopupHost {
     private Rect searchBounds = Rect.EMPTY;
     private Rect languageBounds = Rect.EMPTY;
     private Rect accountBounds = Rect.EMPTY;
+    private Rect accountCardBounds = Rect.EMPTY;
     private Rect brandBounds = Rect.EMPTY;
     private Widget popup;
     private Modal modal;
@@ -98,6 +100,7 @@ public final class AppWindow extends JFrame implements PopupHost {
     private float sceneTime;
     private boolean langHover;
     private boolean accountHover;
+    private boolean accountCardHover;
     private float busyPhase;
 
     /** Backdrop rendering runs here, never on the EDT: one frame costs tens of milliseconds. */
@@ -282,7 +285,8 @@ public final class AppWindow extends JFrame implements PopupHost {
                 if (languageBounds.contains(base.x, base.y)) {
                     app.setLanguage(app.loc.language() == Localizer.Language.EN_US
                             ? Localizer.Language.DE_DE : Localizer.Language.EN_US);
-                } else if (accountBounds.contains(base.x, base.y)) {
+                } else if (accountBounds.contains(base.x, base.y)
+                        || accountCardBounds.contains(base.x, base.y)) {
                     navigate("account");
                 }
             }
@@ -299,9 +303,10 @@ public final class AppWindow extends JFrame implements PopupHost {
                 }
                 langHover = languageBounds.contains(base.x, base.y);
                 accountHover = accountBounds.contains(base.x, base.y);
+                accountCardHover = accountCardBounds.contains(base.x, base.y);
                 Screen screen = screen();
                 if (screen != null) screen.mouseMoved(base.x, base.y);
-                Cursor cursor = (langHover || accountHover || hoverNav(base))
+                Cursor cursor = (langHover || accountHover || accountCardHover || hoverNav(base))
                         ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor();
                 root.setCursor(cursor);
             }
@@ -460,6 +465,7 @@ public final class AppWindow extends JFrame implements PopupHost {
         search.bounds = searchBounds;
         accountBounds = new Rect(header.right() - 262, 24, 102, 32);
         languageBounds = new Rect(header.right() - 152, 26, 44, 28);
+        accountCardBounds = new Rect(12, baseHeight - 92, sidebar.w() - 24, 52);
         brandBounds = new Rect(18, 16, SIDEBAR_WIDTH - 36, 54);
         boolean supportsSearch = screen() != null && screen().searchPlaceholderKey() != null;
         search.visible = supportsSearch;
@@ -788,16 +794,20 @@ public final class AppWindow extends JFrame implements PopupHost {
             for (NavItem item : nav) {
                 item.paint(g, uiCtx);
             }
-            // Account card at the bottom.
-            float cardY = baseHeight - 92;
-            Rect card = new Rect(12, cardY, sidebar.w() - 24, 52);
+            // Account card at the bottom; the whole card opens the account screen.
+            Rect card = accountCardBounds;
             uiCtx.inset(g, card, 12, 0.6f);
-            String name = app.selectedAccountName();
+            if (accountCardHover) {
+                Shapes.fillRound(g, card.x(), card.y(), card.w(), card.h(), 12,
+                        Colors.withAlpha(uiCtx.theme.accent, 20));
+            }
+            AccountStore.Account account = app.accounts.selected();
+            String name = account == null ? uiCtx.tr("sidebar.not_signed_in") : account.name;
             Shapes.fillRound(g, card.x() + 9, card.y() + 12, 28, 28, 14, Colors.withAlpha(uiCtx.theme.accent, 60));
             Text.drawCentered(g, name.isBlank() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT),
                     card.x() + 23, card.y() + 18, Fonts.semibold(11), Colors.opaque(uiCtx.theme.accent));
             String badge = app.cosmetics.equipped(dev.aether.cosmetics.Cosmetics.Type.BADGE);
-            if (badge != null && !badge.isBlank() && !badge.equals("badge_none")) {
+            if (account != null && badge != null && !badge.isBlank() && !badge.equals("badge_none")) {
                 int badgeColour = switch (badge) {
                     case "badge_founder" -> 0xFFFBBF24;
                     case "badge_beta" -> 0xFF22D3EE;
@@ -806,8 +816,9 @@ public final class AppWindow extends JFrame implements PopupHost {
                 Shapes.fill(g, Shapes.circle(card.x() + 34, card.y() + 14, 4), badgeColour);
             }
             Text.draw(g, name, card.x() + 46, card.y() + 14, Fonts.semibold(10.5f), uiCtx.theme.text);
-            Text.draw(g, uiCtx.tr("sidebar.account_hint"), card.x() + 46, card.y() + 29, Fonts.ui(8.5f),
-                    uiCtx.theme.textMuted);
+            Text.draw(g, uiCtx.tr(account == null ? "sidebar.sign_in" : "sidebar.account_hint"),
+                    card.x() + 46, card.y() + 29, Fonts.ui(8.5f),
+                    account == null ? uiCtx.theme.accent : uiCtx.theme.textMuted);
             Text.draw(g, uiCtx.tr("sidebar.version", "1.0.0", System.getProperty("java.specification.version", "21")),
                     18, baseHeight - 18, Fonts.ui(8.5f), uiCtx.theme.textMuted);
         }
@@ -843,9 +854,11 @@ public final class AppWindow extends JFrame implements PopupHost {
             // Account chip.
             Shapes.fillRound(g, accountBounds.x(), accountBounds.y(), accountBounds.w(), accountBounds.h(), 16,
                     Colors.withAlpha(uiCtx.theme.light ? 0xFF000000 : 0xFFFFFFFF, accountHover ? 26 : 14));
-            String name = app.selectedAccountName();
+            AccountStore.Account headerAccount = app.accounts.selected();
+            String name = headerAccount == null ? uiCtx.tr("sidebar.sign_in") : headerAccount.name;
             Text.drawCentered(g, name.length() > 9 ? name.substring(0, 8) + "…" : name,
-                    accountBounds.centerX(), accountBounds.centerY() - 6, Fonts.ui(9), uiCtx.theme.textSecondary);
+                    accountBounds.centerX(), accountBounds.centerY() - 6, Fonts.ui(9),
+                    headerAccount == null ? uiCtx.theme.accent : uiCtx.theme.textSecondary);
             close.paint(g, uiCtx);
             maximise.paint(g, uiCtx);
             minimize.paint(g, uiCtx);

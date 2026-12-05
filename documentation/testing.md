@@ -7,7 +7,7 @@
 ```
 
 The suite is JUnit 5 only. Reports are written to `tests/build/reports/tests/test/index.html`.
-A clean run on the delivery host completes **77 tests with 0 failures**.
+A clean run on the delivery host completes **92 tests with 0 failures**.
 
 ## Coverage
 
@@ -43,7 +43,7 @@ A clean run on the delivery host completes **77 tests with 0 failures**.
   Nullsoft installer, 7-Zip lists all 28 application jars plus `AETHER.exe`,
   `runtime/bin/javaw.exe` and `Uninstall.exe`, and the bundled runtime identifies as Temurin
   21.0.13.1 x86-64. It was **not** installed or launched on Windows.
-- Verified English/German catalogue counts (1,769 each, parity asserted by `LocalizationTest`).
+- Verified English/German catalogue counts (1,794 each, parity asserted by `LocalizationTest`).
 - Did **not** click through every screen, sign into a live Microsoft account, or install a mod
   from live Modrinth/CurseForge in this run.
 
@@ -107,7 +107,8 @@ checkout.
 1. A vanilla install and actual game launch on a clean machine (network + Mojang CDN).
 2. Fabric/Quilt installs for each priority version, including Java 8 versions.
 3. Forge and NeoForge installer completion and resulting profile launch.
-4. Microsoft OAuth with a real Azure public client ID (device code, consent, refresh).
+4. Microsoft OAuth with a real account (device code, consent, refresh), using the built-in
+   public client ID or a custom Entra ID.
 5. Live Modrinth and CurseForge installs, dependency conflicts, restricted downloads and API
    rate limits.
 6. A signed/notarized macOS build on a second Mac; the unsigned build triggers Gatekeeper.

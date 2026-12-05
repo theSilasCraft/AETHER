@@ -99,9 +99,9 @@ install or launch path. Both instances used a pristine game directory and the sa
 | Check | Result |
 |---|---|
 | Gradle build of all 29 subprojects | Pass |
-| JUnit suite (77 tests) | Pass |
+| JUnit suite (92 tests) | Pass |
 | Packaged macOS app launches | Pass (startup log inspected) |
-| German/English catalogue parity | Pass (1,769 keys each) |
+| German/English catalogue parity | Pass (1,794 keys each) |
 | Module catalogue and persistence | Pass |
 | HUD layout, presets, undo/redo | Pass |
 | Download success, checksum failure, network failure, cancellation | Pass (local HTTP fixture) |
@@ -117,7 +117,7 @@ install or launch path. Both instances used a pristine game directory and the sa
 | Quilt, Forge or NeoForge install/launch | Not performed |
 | In-game bridge on any other loader or version | Not built |
 | Multiplayer server join | Not performed (the automated launch used a local singleplayer world) |
-| Microsoft sign-in with a real account | Not performed (requires an Azure public client ID and consent) |
+| Microsoft sign-in with a real account | Not performed (requires a Microsoft account and consent; the client ID is built in) |
 | Modrinth/CurseForge live import for every project | Not performed; network path implemented |
 
 A green check in the instance list means the launcher verified files. For 1.21.1 Fabric, the

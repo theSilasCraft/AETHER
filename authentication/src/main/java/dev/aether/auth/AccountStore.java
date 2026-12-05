@@ -19,17 +19,25 @@ public final class AccountStore {
         public String refreshToken = "";
         public long expiresAt;
         public String xuid = "";
+        /** The Microsoft application ID that issued this session's refresh token. */
+        public String clientId = "";
         public long addedAt = System.currentTimeMillis();
 
         public boolean expired() {
             return System.currentTimeMillis() > expiresAt - 60_000;
         }
 
+        /** The ID that issued this session, or {@code fallback} for accounts saved before it was tracked. */
+        public String effectiveClientId(String fallback) {
+            return clientId == null || clientId.isBlank() ? fallback : clientId;
+        }
+
         public Json write() {
             return Json.object()
                     .put("id", id).put("name", name).put("skin", skinUrl)
                     .put("accessToken", accessToken).put("refreshToken", refreshToken)
-                    .put("expiresAt", expiresAt).put("xuid", xuid).put("addedAt", addedAt);
+                    .put("expiresAt", expiresAt).put("xuid", xuid).put("clientId", clientId)
+                    .put("addedAt", addedAt);
         }
 
         public static Account from(Json json) {
@@ -41,6 +49,7 @@ public final class AccountStore {
             account.refreshToken = json.get("refreshToken").asString("");
             account.expiresAt = json.get("expiresAt").asLong(0);
             account.xuid = json.get("xuid").asString("");
+            account.clientId = json.get("clientId").asString("");
             account.addedAt = json.get("addedAt").asLong(System.currentTimeMillis());
             return account;
         }
@@ -106,6 +115,9 @@ public final class AccountStore {
         account.refreshToken = session.refreshToken();
         account.expiresAt = session.expiresAt();
         account.xuid = session.xuid();
+        if (session.clientId() != null && !session.clientId().isBlank()) {
+            account.clientId = session.clientId();
+        }
         if (!accounts.contains(account)) accounts.add(account);
         selectedId = account.id;
         save();
