@@ -172,7 +172,9 @@ public final class Background {
         ag.fillRect(0, 0, bw, bh);
         ag.dispose();
 
-        BufferedImage soft = Blur.blur(aurora, quality == 0 ? 6 : quality == 1 ? 10 : 14, 2);
+        // One wide box pass is enough for a backdrop that is already upscaled and frosted;
+        // a second pass doubles the cost for a difference that is invisible behind glass.
+        BufferedImage soft = Blur.blur(aurora, quality == 0 ? 8 : quality == 1 ? 14 : 20, 1);
 
         // A fresh image per frame: the window and the glass renderer keep the reference
         // while they draw, so a buffer must never be recycled underneath them.

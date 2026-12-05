@@ -99,9 +99,9 @@ install or launch path. Both instances used a pristine game directory and the sa
 | Check | Result |
 |---|---|
 | Gradle build of all 29 subprojects | Pass |
-| JUnit suite (70 tests) | Pass |
+| JUnit suite (77 tests) | Pass |
 | Packaged macOS app launches | Pass (startup log inspected) |
-| German/English catalogue parity | Pass (1,756 keys each) |
+| German/English catalogue parity | Pass (1,769 keys each) |
 | Module catalogue and persistence | Pass |
 | HUD layout, presets, undo/redo | Pass |
 | Download success, checksum failure, network failure, cancellation | Pass (local HTTP fixture) |

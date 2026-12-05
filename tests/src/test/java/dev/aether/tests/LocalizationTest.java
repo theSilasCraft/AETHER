@@ -53,6 +53,16 @@ class LocalizationTest {
     }
 
     @Test
+    void everyNavigationLabelIsTranslated() {
+        for (String key : java.util.List.of(
+                "nav.home", "nav.play", "nav.versions", "nav.mods", "nav.modpacks", "nav.client",
+                "nav.hud_editor", "nav.friends", "nav.cosmetics", "nav.profiles", "nav.downloads",
+                "nav.settings", "nav.account")) {
+            assertTranslated(key);
+        }
+    }
+
+    @Test
     void fallbackIsEnglishWhenGermanIsMissing() {
         localizer.setLanguage(Localizer.Language.DE_DE);
         assertEquals("not.a.real.key", localizer.tr("not.a.real.key"));

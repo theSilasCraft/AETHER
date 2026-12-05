@@ -9,6 +9,8 @@ import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import dev.aether.render.Blur;
 import dev.aether.render.Colors;
@@ -32,11 +34,44 @@ public final class GlassRenderer {
     private String opticalKey = "";
     private int blurredVersion = -2;
 
+    /** Panel surfaces change only on a blur/style/theme/bounds change, not every frame. */
+    private final Map<String, BufferedImage> panelCache = new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+            return size() > 48;
+        }
+    };
+    private final Map<String, BufferedImage> glowCache = new LinkedHashMap<>(8, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+            return size() > 12;
+        }
+    };
+
     public void setBackdrop(Image image, int version, int width, int height) {
+        // A new glass version means a new blur source (or the first frame), so cached
+        // surfaces that were built from the previous blur are no longer valid.
+        if (version != this.backdropVersion || width != this.width || height != this.height) {
+            panelCache.clear();
+        }
         this.backdrop = image;
         this.backdropVersion = version;
         this.width = Math.max(1, width);
         this.height = Math.max(1, height);
+    }
+
+    /** Drops the screen-specific panel surfaces without touching the shared blur. */
+    public void clearPanels() {
+        panelCache.clear();
+    }
+
+    /** Drops every cached surface, for example after a theme or glass-style change. */
+    public void invalidate() {
+        panelCache.clear();
+        glowCache.clear();
+        blurred = null;
+        blurredVersion = -2;
+        opticalKey = "";
     }
 
     public int width() {
@@ -49,7 +84,9 @@ public final class GlassRenderer {
 
     private BufferedImage ensureBlurred(GlassStyle style) {
         if (backdrop == null) return null;
-        String key = style.quality.id() + "-" + Math.round(style.blur * 20);
+        // Dimensions are part of the optical key: a resize can reuse the same backdrop
+        // version while the old blurred image is now the wrong size.
+        String key = style.quality.id() + "-" + Math.round(style.blur * 20) + "-" + width + "x" + height;
         if (blurred != null && backdropVersion == blurredVersion && key.equals(opticalKey)) return blurred;
         BufferedImage source;
         if (backdrop instanceof BufferedImage bi) {
@@ -66,6 +103,7 @@ public final class GlassRenderer {
         blurred = Blur.blur(scaled, radius, style.quality.blurPasses());
         blurredVersion = backdropVersion;
         opticalKey = key;
+        panelCache.clear();
         return blurred;
     }
 
@@ -78,19 +116,46 @@ public final class GlassRenderer {
         if (bounds.w() <= 1 || bounds.h() <= 1) return;
         float r = Math.max(0, Math.min(radius, Math.min(bounds.w(), bounds.h()) / 2f));
         float shadowAlpha = style.shadow * (elevation >= 2 ? 0.55f : elevation == 1 ? 0.38f : 0.22f);
-        if (shadowAlpha > 0.01f) {
-            Shapes.shadow(g, bounds.x(), bounds.y() + (elevation >= 2 ? 6 : 3), bounds.w(), bounds.h(), r,
-                    10 + style.blur * 18, Colors.argb(Math.round(shadowAlpha * 255), 0, 0, 0));
-        }
+        int shadowOffset = elevation >= 2 ? 6 : 3;
+        int pad = shadowAlpha > 0.01f ? Math.max(4, Math.round(10 + style.blur * 18)) : 0;
 
+        String key = bounds.x() + "," + bounds.y() + "," + bounds.w() + "," + bounds.h()
+                + "," + r + "," + elevation + "," + style.signature() + "," + theme.light
+                + "," + Integer.toHexString(theme.accent);
+        int ox = (int) Math.floor(bounds.x()) - pad;
+        int oy = (int) Math.floor(bounds.y()) - pad;
+        int iw = Math.max(1, (int) Math.ceil(bounds.right()) - ox + pad);
+        int ih = Math.max(1, (int) Math.ceil(bounds.bottom()) - oy + pad
+                + (shadowAlpha > 0.01f ? shadowOffset : 0));
+        BufferedImage cached = panelCache.get(key);
+        if (cached == null || cached.getWidth() != iw || cached.getHeight() != ih) {
+            cached = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D cg = cached.createGraphics();
+            cg.translate(-ox, -oy);
+            cg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            cg.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            if (shadowAlpha > 0.01f) {
+                Shapes.shadow(cg, bounds.x(), bounds.y() + shadowOffset, bounds.w(), bounds.h(), r,
+                        10 + style.blur * 18, Colors.argb(Math.round(shadowAlpha * 255), 0, 0, 0));
+            }
+            paintGlass(cg, bounds, r, style, theme, elevation);
+            cg.dispose();
+            panelCache.put(key, cached);
+        }
+        g.drawImage(cached, ox, oy, null);
+    }
+
+    /** Paints the glass material itself; callers cache the result per panel. */
+    private void paintGlass(Graphics2D g, Rect bounds, float r, GlassStyle style, Theme theme,
+                            int elevation) {
         Shape shape = Shapes.rounded(bounds.x(), bounds.y(), bounds.w(), bounds.h(), r);
         Graphics2D layer = (Graphics2D) g.create();
         layer.clip(shape);
         layer.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        boolean opaque = style.reducedTransparency;
-        if (opaque) {
+        if (style.reducedTransparency) {
             layer.setColor(Colors.awt(theme.light ? 0xFFF7F9FC : 0xFF0B0F18));
             layer.fill(shape);
         } else {
@@ -208,23 +273,30 @@ public final class GlassRenderer {
 
     /** Small accent glow used behind hero cards. */
     public void drawGlow(Graphics2D g, Rect bounds, Theme theme, float intensity) {
-        BufferedImage image = new BufferedImage(Math.max(2, Math.round(bounds.w())),
-                Math.max(2, Math.round(bounds.h())), BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D ig = image.createGraphics();
-        ig.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        float cx = bounds.w() * 0.78f;
-        float cy = bounds.h() * 0.18f;
-        float radius = Math.max(bounds.w(), bounds.h()) * 0.65f;
-        try {
-            ig.setPaint(new RadialGradientPaint(new Point2D.Float(cx, cy), radius,
-                    new float[]{0f, 1f},
-                    new java.awt.Color[]{Colors.awt(Colors.withAlpha(theme.accent,
-                            Math.round(70 * intensity))), Colors.awt(Colors.withAlpha(theme.accent, 0))}));
-            ig.fillRect(0, 0, image.getWidth(), image.getHeight());
-        } catch (IllegalArgumentException ignored) {
-            // degenerate bounds
+        int gw = Math.max(2, Math.round(bounds.w()));
+        int gh = Math.max(2, Math.round(bounds.h()));
+        String key = gw + "x" + gh + ":" + Integer.toHexString(theme.accent) + ":"
+                + Math.round(intensity * 1000);
+        BufferedImage image = glowCache.get(key);
+        if (image == null) {
+            image = new BufferedImage(gw, gh, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D ig = image.createGraphics();
+            ig.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            float cx = bounds.w() * 0.78f;
+            float cy = bounds.h() * 0.18f;
+            float radius = Math.max(bounds.w(), bounds.h()) * 0.65f;
+            try {
+                ig.setPaint(new RadialGradientPaint(new Point2D.Float(cx, cy), radius,
+                        new float[]{0f, 1f},
+                        new java.awt.Color[]{Colors.awt(Colors.withAlpha(theme.accent,
+                                Math.round(70 * intensity))), Colors.awt(Colors.withAlpha(theme.accent, 0))}));
+                ig.fillRect(0, 0, image.getWidth(), image.getHeight());
+            } catch (IllegalArgumentException ignored) {
+                // degenerate bounds
+            }
+            ig.dispose();
+            glowCache.put(key, image);
         }
-        ig.dispose();
         g.drawImage(image, Math.round(bounds.x()), Math.round(bounds.y()), null);
     }
 }

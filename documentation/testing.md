@@ -7,7 +7,7 @@
 ```
 
 The suite is JUnit 5 only. Reports are written to `tests/build/reports/tests/test/index.html`.
-A clean run on the delivery host completes **70 tests with 0 failures**.
+A clean run on the delivery host completes **77 tests with 0 failures**.
 
 ## Coverage
 
@@ -37,13 +37,13 @@ A clean run on the delivery host completes **70 tests with 0 failures**.
   app for 14 s against an isolated `AETHER_HOME` (startup log loaded both catalogues and created
   its data directories).
 - After the final persistence, waypoint and backdrop-render changes, repeated the full build,
-  the 70-test suite and the package/checksum verification, rebuilt the DMG and launched the
+  the 77-test suite and the package/checksum verification, rebuilt the DMG and launched the
   packaged app for 14 s against an isolated `AETHER_HOME` (clean startup and clean SIGTERM).
 - Built the cross-compiled Windows installer and verified it structurally: `file` reports a PE32
   Nullsoft installer, 7-Zip lists all 28 application jars plus `AETHER.exe`,
   `runtime/bin/javaw.exe` and `Uninstall.exe`, and the bundled runtime identifies as Temurin
   21.0.13.1 x86-64. It was **not** installed or launched on Windows.
-- Verified English/German catalogue counts (1,756 each, parity asserted by `LocalizationTest`).
+- Verified English/German catalogue counts (1,769 each, parity asserted by `LocalizationTest`).
 - Did **not** click through every screen, sign into a live Microsoft account, or install a mod
   from live Modrinth/CurseForge in this run.
 

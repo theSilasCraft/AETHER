@@ -111,13 +111,12 @@ public final class AppWindow extends JFrame implements PopupHost {
     private boolean backdropInFlight;
     private boolean shuttingDown;
     private BackdropKey lastBackdropKey;
+    private BackdropKey lastGlassKey;
     private int glassVersion = -1;
     private int glassWidth = -1;
     private int glassHeight = -1;
-    private long lastGlassBlur;
     private volatile long backdropRetryAt;
 
-    private static final long GLASS_BLUR_INTERVAL_MS = 250;
     private static final long FAILED_BACKDROP_RETRY_MS = 1000;
 
     private static final int SIDEBAR_WIDTH = 238;
@@ -181,7 +180,7 @@ public final class AppWindow extends JFrame implements PopupHost {
         nav.add(new NavItem("mods", "mods", "box"));
         nav.add(new NavItem("modpacks", "modpacks", "grid"));
         nav.add(new NavItem("client", "client", "sliders"));
-        nav.add(new NavItem("hud_editor", "hud", "monitor"));
+        nav.add(new NavItem("hud_editor", "hud_editor", "monitor"));
         nav.add(new NavItem("friends", "friends", "users"));
         nav.add(new NavItem("cosmetics", "cosmetics", "sparkles"));
         nav.add(new NavItem("profiles", "profiles", "user"));
@@ -495,7 +494,9 @@ public final class AppWindow extends JFrame implements PopupHost {
             if (screen() != null) screen().tick(dt);
             if (popup != null) popup.tick(dt);
             if (modal != null) modal.tick(dt);
-            for (NavItem item : nav) item.update(dt);
+            Point mouse = root.getMousePosition();
+            Point base = mouse == null ? null : toBase(mouse);
+            for (NavItem item : nav) item.update(dt, base);
             minimize.tick(dt);
             maximise.tick(dt);
             close.tick(dt);
@@ -553,15 +554,14 @@ public final class AppWindow extends JFrame implements PopupHost {
                     glassWidth = width;
                     glassHeight = height;
                     glassVersion = -1;
+                    lastGlassKey = null;
                 }
-                // Refresh the expensive glass blur at most four times a second. The aurora
-                // moves slowly, so a slightly older blur is invisible, while re-blurring the
-                // full backdrop on every animated frame dominated each paint.
-                long stamp = System.currentTimeMillis();
-                if (glassVersion < 0 || version != glassVersion
-                        && stamp - lastGlassBlur >= GLASS_BLUR_INTERVAL_MS) {
+                // The glass is frosted, so a slowly moving aurora does not need a new blur
+                // every frame. Re-blur only when the palette, geometry, motion setting or
+                // glass style actually changes; this keeps the expensive blur off most paints.
+                if (glassVersion < 0 || !key.equals(lastGlassKey)) {
                     glassVersion = version;
-                    lastGlassBlur = stamp;
+                    lastGlassKey = key;
                 }
                 app.glass.setBackdrop(rendered, glassVersion, width, height);
                 root.repaint();
@@ -594,6 +594,7 @@ public final class AppWindow extends JFrame implements PopupHost {
         if (screen() != null) screen().onHide();
         currentId = id;
         closePopup();
+        app.glass.clearPanels();
         app.config.lastSection = id;
         app.configStore.saveSoon();
         search.setValue("");
@@ -615,7 +616,11 @@ public final class AppWindow extends JFrame implements PopupHost {
 
     public void appearanceChanged() {
         layoutWindow();
+        app.glass.invalidate();
+        glassVersion = -1;
+        lastGlassKey = null;
         lastBackdrop = 0;
+        lastBackdropKey = null;
         root.repaint();
     }
 
@@ -751,7 +756,6 @@ public final class AppWindow extends JFrame implements PopupHost {
 
         @Override
         protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -874,16 +878,13 @@ public final class AppWindow extends JFrame implements PopupHost {
             this.icon = icon;
         }
 
-        void update(float dt) {
-            hover += ((activeTarget() ? 1 : 0) - hover) * Math.min(1, dt * 16);
+        void update(float dt, Point mouse) {
+            hover += ((activeTarget(mouse) ? 1 : 0) - hover) * Math.min(1, dt * 16);
             active += ((id.equals(currentId) ? 1 : 0) - active) * Math.min(1, dt * 14);
         }
 
-        private boolean activeTarget() {
-            Point mouse = root.getMousePosition();
-            if (mouse == null) return false;
-            Point base = toBase(mouse);
-            return bounds.contains(base.x, base.y);
+        private boolean activeTarget(Point mouse) {
+            return mouse != null && bounds.contains(mouse.x, mouse.y);
         }
 
         void paint(Graphics2D g, UiContext ctx) {

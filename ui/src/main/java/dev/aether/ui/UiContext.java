@@ -2,6 +2,7 @@ package dev.aether.ui;
 
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 
 import dev.aether.config.AppConfig;
 import dev.aether.glass.GlassRenderer;
@@ -15,6 +16,10 @@ import dev.aether.render.Text;
 
 /** Everything a widget needs to paint: theme, glass, translations and animation policy. */
 public final class UiContext {
+
+    /** Measuring only needs a scratch Graphics2D; reuse one per thread instead of allocating. */
+    private static final ThreadLocal<Graphics2D> MEASURE = ThreadLocal.withInitial(() ->
+            new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics());
 
     public Theme theme;
     public GlassStyle glassStyle;
@@ -75,13 +80,7 @@ public final class UiContext {
     }
 
     public float width(String text, float size) {
-        Font font = Fonts.ui(size);
-        java.awt.image.BufferedImage scratch = new java.awt.image.BufferedImage(1, 1,
-                java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = scratch.createGraphics();
-        float width = Text.width(g, text, font);
-        g.dispose();
-        return width;
+        return Text.width(MEASURE.get(), text, Fonts.ui(size));
     }
 
     public float widthKey(String key, float size) {

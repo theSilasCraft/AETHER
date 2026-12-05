@@ -5,7 +5,7 @@
 - `localization/src/main/resources/assets/aether/lang/en_us.json`
 - `localization/src/main/resources/assets/aether/lang/de_de.json`
 
-Both catalogues currently contain **1,756 keys**. `LocalizationTest.bothLanguagesLoadCompletely`
+Both catalogues currently contain **1,769 keys**. `LocalizationTest.bothLanguagesLoadCompletely`
 fails the build on a count mismatch; `everyModuleSettingAndOptionIsTranslated` walks the module
 registry and checks every module, setting and enum option key in both languages.
 

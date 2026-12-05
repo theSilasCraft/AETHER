@@ -125,14 +125,14 @@ architecture (x86-64) were checked, not a real Linux run.
 - Theme/accent editor, notification styles, cosmetics, crosshair and interface settings.
 - Profile manager storing modules, settings, keybinds, HUD layout, themes, glass,
   performance, mod profiles, interface preferences and language.
-- English and German catalogues (1,756 keys each), instant switching, English fallback,
+-   English and German catalogues (1,769 keys each), instant switching, English fallback,
   umlauts and layout-aware text measurement.
 
 ## Honest status
 
 | Area | State | Evidence / limitation |
 |---|---|---|
-| Desktop launcher | **Implemented and run** | Rebuilt and launched on this macOS host with no startup exception; the build, 70 tests and the package checksum were re-verified, and the packaged app ran with an isolated `AETHER_HOME` and shut down cleanly |
+| Desktop launcher | **Implemented and run** | Rebuilt and launched on this macOS host with no startup exception; the build, 77 tests and the package checksum were re-verified, and the packaged app ran with an isolated `AETHER_HOME` and shut down cleanly |
 | Vanilla install + launch | **Verified for 1.21.1** | Hash-verified install (55 libraries, 8 native archives, 3,913 assets) and a real launch into the `AetherBridge` world on this host; logs in `verification/evidence/` |
 | Fabric install + launch | **Verified for 1.21.1 + loader 0.20.1** | Official meta profile, 63 libraries, 3,913 assets, joined the world with Fabric/Mixin/AETHER log lines |
 | Quilt metadata + profile | **Implemented** | Official meta API adapter; not exercised live in this run |
@@ -142,11 +142,11 @@ architecture (x86-64) were checked, not a real Linux run.
 | Friends / social | **Local-first implemented; optional backend** | Local friends, requests, groups, blocks, notes and privacy work; sync/messaging needs the documented backend |
 | Cosmetics | **Implemented, local only** | Cosmetic appearance only; no gameplay effect |
 | In-game module bridge | **Verified for 1.21.1 Fabric only** | 13 HUD renderers invoked in-world through `GameState`/`HudCanvas`, 11 visibly drawn (the armour and potion modules have no items/effects in the empty verification inventory); 724 frames, 241,092 canvas operations, 1280×720 screenshot `verification/evidence/fabric-bridge-proof.png`; bridge JAR 315,197 bytes, SHA-256 `5822c5659a7d…98bc`. No bridge exists for other loaders or versions |
-| German / English | **Implemented and tested** | 1,756 keys each, parity, fallback, module/setting coverage, umlaut test |
+| German / English | **Implemented and tested** | 1,769 keys each, parity, fallback, module/setting and navigation coverage, umlaut test |
 | macOS package | **Built** | `dist/AETHER-1.0.0.dmg`, arm64, unsigned |
 | Windows package | **Built (cross-compiled), not run on Windows** | `dist/AETHER-1.0.0-windows.exe`, 26 MB, unsigned per-user NSIS installer (x64) with a Temurin JRE 21; payload verified, install/launch not executed here |
 | Linux package | **Built (cross-compiled), not run on Linux** | `dist/AETHER-1.0.0-linux-x64.tar.gz`, 51 MB, portable x64 tarball with a Temurin JRE 21 and `install.sh`; layout, scripts and bundled runtime verified, not launched on Linux |
-| Automated tests | **70 tests** | Run `./gradlew :tests:test`; all pass on this host |
+| Automated tests | **77 tests** | Run `./gradlew :tests:test`; all pass on this host |
 
 **AETHER does not enable cheats, anti-cheat bypasses, hidden-information ESP or base finding.**
 The block highlight only styles the block the player is already targeting. Cosmetics are

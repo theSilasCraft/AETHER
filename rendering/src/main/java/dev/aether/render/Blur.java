@@ -3,6 +3,8 @@ package dev.aether.render;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.awt.image.SinglePixelPackedSampleModel;
 
 /**
  * Separable box blur. Three passes approximate a Gaussian closely enough for frosted glass
@@ -15,7 +17,7 @@ public final class Blur {
 
     public static BufferedImage blur(BufferedImage source, int radius, int passes) {
         if (source == null || radius <= 0) return source;
-        BufferedImage current = copy(source);
+        BufferedImage current = source;
         for (int i = 0; i < Math.max(1, passes); i++) {
             current = boxBlur(current, Math.max(1, radius / Math.max(1, passes)));
         }
@@ -34,26 +36,49 @@ public final class Blur {
         return target;
     }
 
-    private static BufferedImage copy(BufferedImage source) {
-        BufferedImage copy = new BufferedImage(source.getWidth(), source.getHeight(),
-                BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = copy.createGraphics();
-        g.drawImage(source, 0, 0, null);
-        g.dispose();
-        return copy;
-    }
-
     private static BufferedImage boxBlur(BufferedImage source, int radius) {
         int width = source.getWidth();
         int height = source.getHeight();
-        int[] pixels = new int[width * height];
-        source.getRGB(0, 0, width, height, pixels, 0, width);
+        int[] pixels = pixels(source);
         int[] temp = new int[pixels.length];
+        int[] resultPixels = new int[pixels.length];
         horizontal(pixels, temp, width, height, radius);
-        vertical(temp, pixels, width, height, radius);
+        vertical(temp, resultPixels, width, height, radius);
         BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB_PRE);
-        result.setRGB(0, 0, width, height, pixels, 0, width);
+        store(result, resultPixels);
         return result;
+    }
+
+    /**
+     * Reads the backing int array directly. {@code getRGB} goes through the colour model and
+     * raster per pixel, which dominated every blur; the blur only ever uses INT_ARGB_PRE
+     * images, so the array is already in the format the separable passes expect.
+     */
+    private static int[] pixels(BufferedImage image) {
+        int width = image.getWidth();
+        if (image.getType() == BufferedImage.TYPE_INT_ARGB_PRE
+                && image.getRaster().getDataBuffer() instanceof DataBufferInt buffer
+                && image.getRaster().getSampleModel() instanceof SinglePixelPackedSampleModel model
+                && buffer.getNumBanks() == 1 && buffer.getOffset() == 0
+                && buffer.getData().length >= width * image.getHeight()
+                && model.getOffset(0, 0) == 0 && model.getScanlineStride() == width) {
+            return buffer.getData();
+        }
+        int[] pixels = new int[width * image.getHeight()];
+        image.getRGB(0, 0, width, image.getHeight(), pixels, 0, width);
+        return pixels;
+    }
+
+    private static void store(BufferedImage image, int[] pixels) {
+        if (image.getRaster().getDataBuffer() instanceof DataBufferInt buffer
+                && image.getRaster().getSampleModel() instanceof SinglePixelPackedSampleModel model
+                && buffer.getNumBanks() == 1 && buffer.getOffset() == 0
+                && buffer.getData().length >= pixels.length
+                && model.getOffset(0, 0) == 0 && model.getScanlineStride() == image.getWidth()) {
+            System.arraycopy(pixels, 0, buffer.getData(), 0, pixels.length);
+            return;
+        }
+        image.setRGB(0, 0, image.getWidth(), image.getHeight(), pixels, 0, image.getWidth());
     }
 
     private static void horizontal(int[] in, int[] out, int width, int height, int radius) {
